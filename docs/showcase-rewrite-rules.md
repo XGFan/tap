@@ -1,6 +1,6 @@
 # Showcase: Rewrite Rules
 
-Two example [Rewrite Rules](../CONTEXT.md) demonstrating match + rewrite
+Two example [Rewrite Rules](../GLOSSARY.md) demonstrating match + rewrite
 end-to-end. Definitions live in `test/showcase/rules.mjs` (single source of
 truth); `test/showcase/rewrite-rules.json` is generated from it.
 

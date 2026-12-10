@@ -4,7 +4,7 @@ status: accepted
 
 # Redact at the log-record build, not in a hook
 
-AGENTS.md and CONTEXT.md both name the Hook as "the supported seam for
+AGENTS.md and GLOSSARY.md both name the Hook as "the supported seam for
 cross-cutting behaviour without editing the proxy core", and `hooks.ts` shipped a
 `redactHeaders` request hook as the advertised redaction point — a no-op left for
 someone to fill in. Filling it in as written would have been wrong: a request hook
