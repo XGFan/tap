@@ -20,34 +20,56 @@ export default function App() {
 
   return (
     <div>
-      {showBanner && (
-        <div className="warning-banner">
-          {configError !== null
-            ? '⚠ Could not read gateway config — redaction state unknown. Assume logs are capturing credentials in plaintext.'
-            : '⚠ Logs capture request headers, query strings and bodies in plaintext, including Authorization / API keys. Redaction is off.'}
+      <header className="topbar">
+        <div className="topbar-inner">
+          <span className="brand">LLM Gateway</span>
+          <nav className="tabs" aria-label="Primary">
+            <button
+              className={`tab-btn ${tab === 'logs' ? 'active' : ''}`}
+              aria-current={tab === 'logs' ? 'page' : undefined}
+              onClick={() => setTab('logs')}
+            >
+              Logs
+            </button>
+            <button
+              className={`tab-btn ${tab === 'config' ? 'active' : ''}`}
+              aria-current={tab === 'config' ? 'page' : undefined}
+              onClick={() => setTab('config')}
+            >
+              Config
+            </button>
+          </nav>
         </div>
-      )}
-      <div className="tabs">
-        <button
-          className={`tab-btn ${tab === 'logs' ? 'active' : ''}`}
-          onClick={() => setTab('logs')}
-        >
-          Logs
-        </button>
-        <button
-          className={`tab-btn ${tab === 'config' ? 'active' : ''}`}
-          onClick={() => setTab('config')}
-        >
-          Config
-        </button>
-      </div>
-      <div className="container">
+      </header>
+      <main className="container">
+        {showBanner && (
+          <div className="warning-banner" role="alert">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M8 2.2 14.2 13H1.8L8 2.2Z" />
+              <path d="M8 6.2v3.3" />
+              <circle cx="8" cy="11.4" r="0.6" fill="currentColor" stroke="none" />
+            </svg>
+            <span>
+              {configError !== null
+                ? 'Could not read gateway config — redaction state unknown. Assume logs are capturing credentials in plaintext.'
+                : 'Logs capture request headers, query strings and bodies in plaintext, including Authorization / API keys. Redaction is off.'}
+            </span>
+          </div>
+        )}
         {tab === 'config' ? (
           <ConfigView config={config} loadError={configError} onSaved={setConfig} />
         ) : (
           <LogsView />
         )}
-      </div>
+      </main>
     </div>
   )
 }

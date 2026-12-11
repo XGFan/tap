@@ -81,26 +81,39 @@ export default function ConfigView({ config, loadError, onSaved }: Props) {
 
   if (loadError) {
     return (
-      <div className="card">
-        <p className="error-msg">Failed to load config: {loadError}</p>
+      <div>
+        <div className="page-head">
+          <h1>Gateway Config</h1>
+        </div>
+        <div className="alert-err">Failed to load config: {loadError}</div>
       </div>
     )
   }
 
   if (!form) {
-    return <div className="card">Loading…</div>
+    return (
+      <div>
+        <div className="page-head">
+          <h1>Gateway Config</h1>
+        </div>
+        <p className="muted-text">Loading…</p>
+      </div>
+    )
   }
 
   return (
-    <div className="card">
-      <h2>Gateway Config</h2>
-      <form onSubmit={handleSave}>
+    <div>
+      <div className="page-head">
+        <h1>Gateway Config</h1>
+      </div>
+      <form className="config-form" onSubmit={handleSave}>
         <div className="form-row">
           <label htmlFor="baseUrl">Base URL</label>
           <input
             id="baseUrl"
             type="text"
             value={form.baseUrl}
+            aria-invalid={baseUrlError ? true : undefined}
             onChange={(e) => handleChange('baseUrl', e.target.value)}
             placeholder="https://api.openai.com"
           />
@@ -153,7 +166,7 @@ export default function ConfigView({ config, loadError, onSaved }: Props) {
         </div>
 
         <div className="form-row">
-          <label htmlFor="redactEnabled">
+          <label htmlFor="redactEnabled" className="checkbox-label">
             <input
               id="redactEnabled"
               type="checkbox"
@@ -164,7 +177,7 @@ export default function ConfigView({ config, loadError, onSaved }: Props) {
                 setForm({ ...form, redact: { ...form.redact, enabled: e.target.checked } })
               }}
             />
-            {' '}Redact credentials in logs
+            <span>Redact credentials in logs</span>
           </label>
           <span className="hint">
             Masks these in the JSONL record only — the upstream always receives the original
@@ -175,7 +188,7 @@ export default function ConfigView({ config, loadError, onSaved }: Props) {
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <div className="form-actions">
           <button
             type="submit"
             className="btn btn-primary"

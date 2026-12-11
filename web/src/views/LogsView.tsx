@@ -106,19 +106,19 @@ export default function LogsView() {
 
   return (
     <div>
-      <div className="card" style={{ padding: '12px 20px' }}>
+      <div className="page-head">
+        <h1>Request Logs</h1>
         <div className="logs-toolbar">
-          <strong style={{ fontSize: 15 }}>Request Logs</strong>
           <button className="btn" onClick={refresh} disabled={loading}>
             Refresh
           </button>
           <button
-            className={`btn ${liveMode ? 'btn-danger' : 'btn-primary'}`}
+            className={`btn ${liveMode ? '' : 'btn-primary'}`}
             onClick={toggleLive}
           >
             {liveMode ? (
               <>
-                <span className="live-dot" style={{ marginRight: 6 }} />
+                <span className="live-dot" />
                 Stop Live Tail
               </>
             ) : (
@@ -129,14 +129,17 @@ export default function LogsView() {
             {clearing ? 'Clearing…' : 'Clear Logs'}
           </button>
           {liveMode && (
-            <span style={{ fontSize: 12, color: '#16a34a' }}>
+            <span className="live-status">
+              <span className="live-dot" />
               Streaming new requests…
             </span>
           )}
         </div>
+      </div>
 
-        {loadError && <p className="error-msg">{loadError}</p>}
+      {loadError && <div className="alert-err">{loadError}</div>}
 
+      <div className="table-wrap">
         <table className="log-table">
           <thead>
             <tr>
@@ -144,11 +147,11 @@ export default function LogsView() {
               <th>Method</th>
               <th>Path</th>
               <th>Status</th>
-              <th>Duration</th>
-              <th title="Time to first token — first response byte">TTFT</th>
-              <th title="Prompt tokens, as reported by the upstream">In</th>
-              <th title="Generated tokens, as reported by the upstream">Out</th>
-              <th title="Output tokens per second, as reported by the upstream">Tok/s</th>
+              <th className="num">Duration</th>
+              <th className="num" title="Time to first token — first response byte">TTFT</th>
+              <th className="num" title="Prompt tokens, as reported by the upstream">In</th>
+              <th className="num" title="Generated tokens, as reported by the upstream">Out</th>
+              <th className="num" title="Output tokens per second, as reported by the upstream">Tok/s</th>
               <th>Stream</th>
               <th>Error</th>
             </tr>
@@ -156,51 +159,51 @@ export default function LogsView() {
           <tbody>
             {logs.length === 0 && !loading && (
               <tr>
-                <td colSpan={11} style={{ color: '#888', textAlign: 'center', padding: '20px 0' }}>
+                <td colSpan={11} className="table-empty">
                   No logs yet.
                 </td>
               </tr>
             )}
             {logs.map((log) => (
               <tr key={log.id} onClick={() => setSelectedId(log.id)}>
-                <td style={{ whiteSpace: 'nowrap', fontSize: 12, color: '#555' }}>
+                <td className="col-time">
                   {new Date(log.timestamp).toLocaleTimeString()}
                 </td>
                 <td>
-                  <code style={{ fontSize: 12 }}>{log.method}</code>
+                  <code>{log.method}</code>
                 </td>
-                <td style={{ fontFamily: 'monospace', fontSize: 12, maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <td className="col-path">
                   {log.path}
                 </td>
                 <td>{statusBadge(log.status, log.error)}</td>
-                <td style={{ fontSize: 12 }}>
+                <td className="num col-metric">
                   {log.durationMs !== null ? `${log.durationMs}ms` : '—'}
                 </td>
-                <td style={{ fontSize: 12 }}>{metric(log.stats?.ttftMs, 'ms')}</td>
-                <td style={{ fontSize: 12 }}>{metric(log.stats?.inputTokens, '')}</td>
-                <td style={{ fontSize: 12 }}>{metric(log.stats?.outputTokens, '')}</td>
-                <td style={{ fontSize: 12 }}>{metric(log.stats?.tokensPerSecond, '')}</td>
+                <td className="num col-metric">{metric(log.stats?.ttftMs, 'ms')}</td>
+                <td className="num col-metric">{metric(log.stats?.inputTokens, '')}</td>
+                <td className="num col-metric">{metric(log.stats?.outputTokens, '')}</td>
+                <td className="num col-metric">{metric(log.stats?.tokensPerSecond, '')}</td>
                 <td>
                   {log.streaming && <span className="badge badge-stream">SSE</span>}
                 </td>
-                <td style={{ fontSize: 12, color: '#c53030', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <td className="col-error">
                   {log.error ?? ''}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-
-        {loading && (
-          <p style={{ textAlign: 'center', color: '#888', padding: '12px 0' }}>Loading…</p>
-        )}
-
-        {hasMore && !loading && (
-          <div style={{ textAlign: 'center', marginTop: 12 }}>
-            <button className="btn" onClick={loadMore}>Load more</button>
-          </div>
-        )}
       </div>
+
+      {loading && (
+        <p className="table-footer muted-text">Loading…</p>
+      )}
+
+      {hasMore && !loading && (
+        <div className="table-footer">
+          <button className="btn" onClick={loadMore}>Load more</button>
+        </div>
+      )}
 
       {selectedId && (
         <LogDetail id={selectedId} onClose={() => setSelectedId(null)} />

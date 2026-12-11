@@ -1,7 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import JsonView from '@uiw/react-json-view'
-import { githubLightTheme } from '@uiw/react-json-view/githubLight'
 import { getLog, type LogRecord } from '../api'
+
+const JSON_VIEW_STYLE: CSSProperties = {
+  fontSize: 'var(--joy-code)',
+  lineHeight: 'var(--joy-code-leading)',
+}
 
 interface Props {
   id: string
@@ -125,7 +129,7 @@ function EventStreamView({ frames }: { frames: FramePart[][] }) {
                 <div className="sse-frame-json">
                   <JsonView
                     value={part.value}
-                    style={githubLightTheme}
+                    style={JSON_VIEW_STYLE}
                     collapsed={false}
                     displayDataTypes={false}
                     enableClipboard={false}
@@ -167,21 +171,21 @@ function CopyButton({ text }: { text: string }) {
 function HeaderTable({ headers }: { headers: Record<string, string> }) {
   const entries = Object.entries(headers)
   if (entries.length === 0) {
-    return <p style={{ color: '#888', fontSize: 12, margin: 0 }}>No headers</p>
+    return <p className="empty-note">No headers</p>
   }
   return (
-    <table>
+    <table className="header-table">
       <thead>
         <tr>
-          <th style={{ width: '38%' }}>Name</th>
+          <th>Name</th>
           <th>Value</th>
         </tr>
       </thead>
       <tbody>
         {entries.map(([k, v]) => (
           <tr key={k}>
-            <td style={{ fontFamily: 'monospace', fontSize: 12, color: '#555' }}>{k}</td>
-            <td style={{ fontFamily: 'monospace', fontSize: 12, wordBreak: 'break-all' }}>{v}</td>
+            <td className="header-key">{k}</td>
+            <td className="header-val">{v}</td>
           </tr>
         ))}
       </tbody>
@@ -244,11 +248,11 @@ function BodyBlock({
     return (
       <div className="body-section">
         <div className="body-section-label">
-          Body
+          <span>Body</span>
           {wasRewritten && <span className="badge badge-rewrite">rewritten</span>}
-          {sourceToggle}
+          {sourceToggle && <span className="body-section-actions">{sourceToggle}</span>}
         </div>
-        <p style={{ color: '#888', fontSize: 12, margin: 0 }}>No body captured</p>
+        <p className="empty-note">No body captured</p>
       </div>
     )
   }
@@ -280,24 +284,26 @@ function BodyBlock({
   return (
     <div className="body-section">
       <div className="body-section-label">
-        Body
+        <span>Body</span>
         {wasRewritten && <span className="badge badge-rewrite">rewritten</span>}
         {truncated && <span className="badge badge-warn">truncated</span>}
         {isBase64 && <span className="badge badge-warn">base64</span>}
         {decodable === false && <span className="badge badge-warn">not decodable</span>}
-        {sourceToggle}
-        {(treeable || eventStream !== null) && (
-          <button
-            className="copy-btn"
-            onClick={() => setView((v) => (v === 'formatted' ? 'raw' : 'formatted'))}
-          >
-            {toggleLabel}
-          </button>
-        )}
-        <CopyButton text={displayText} />
+        <span className="body-section-actions">
+          {sourceToggle}
+          {(treeable || eventStream !== null) && (
+            <button
+              className="copy-btn"
+              onClick={() => setView((v) => (v === 'formatted' ? 'raw' : 'formatted'))}
+            >
+              {toggleLabel}
+            </button>
+          )}
+          <CopyButton text={displayText} />
+        </span>
       </div>
       {wasRewritten && (
-        <div style={{ fontSize: 11, color: '#888', marginBottom: 4 }}>
+        <div className="body-source-note">
           Showing <strong>{source}</strong> body
         </div>
       )}
@@ -307,7 +313,7 @@ function BodyBlock({
         <div className="json-tree-block">
           <JsonView
             value={parsed as object}
-            style={githubLightTheme}
+            style={JSON_VIEW_STYLE}
             collapsed={2}
             displayDataTypes={false}
             enableClipboard
@@ -375,18 +381,31 @@ export default function LogDetail({ id, onClose }: Props) {
 
   return (
     <div className="log-detail-overlay" onClick={handleBackdrop}>
-      <div className="log-detail-modal">
-        <button className="log-detail-close" onClick={onClose} aria-label="Close">×</button>
+      <div className="log-detail-modal" role="dialog" aria-modal="true" aria-label="Log detail">
+        <button className="log-detail-close" onClick={onClose} aria-label="Close">
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+          >
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
 
-        {error && <p className="error-msg">Failed to load record: {error}</p>}
-        {!record && !error && <p style={{ color: '#888' }}>Loading…</p>}
+        {error && <div className="alert-err">Failed to load record: {error}</div>}
+        {!record && !error && <p className="muted-text">Loading…</p>}
 
         {record && (
           <>
             {/* Summary row */}
-            <div className="detail-summary" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 4, paddingRight: 28 }}>
-              <code style={{ fontWeight: 700 }}>{record.method}</code>
-              <code style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13 }}>
+            <div className="detail-summary">
+              <code className="detail-method">{record.method}</code>
+              <code className="detail-path">
                 {record.path}{record.query ? `?${record.query}` : ''}
               </code>
               {record.response && (
@@ -407,24 +426,24 @@ export default function LogDetail({ id, onClose }: Props) {
                 </span>
               )}
             </div>
-            <div style={{ fontSize: 12, color: '#888', marginBottom: 4 }}>
+            <div className="detail-meta">
               {new Date(record.timestamp).toLocaleString()} · ID: <code>{record.id}</code>
             </div>
-            <div style={{ fontSize: 12, color: '#888', marginBottom: 12 }}>
+            <div className="detail-meta">
               Upstream: <code>{record.upstreamUrl}</code>
             </div>
             {record.error && (
-              <div className="error-msg" style={{ marginBottom: 12 }}>
+              <div className="alert-err">
                 Error: {record.error}
               </div>
             )}
             {measurementLine(record) !== null && (
-              <div className="stats-line" style={{ fontSize: 12, color: '#888', marginBottom: 12 }}>
+              <div className="detail-meta stats-line">
                 {measurementLine(record)}
               </div>
             )}
             {(record.requestBytes !== null || record.responseBytes !== null) && (
-              <div style={{ fontSize: 12, color: '#888', marginBottom: 12 }}>
+              <div className="detail-meta">
                 {record.requestBytes !== null && <>Req: {record.requestBytes}B</>}
                 {record.requestBytes !== null && record.responseBytes !== null && ' · '}
                 {record.responseBytes !== null && <>Resp: {record.responseBytes}B</>}
@@ -453,7 +472,7 @@ export default function LogDetail({ id, onClose }: Props) {
                 <div className="pane-header">Response</div>
                 <div className="pane-body">
                   {record.response === null ? (
-                    <p style={{ color: '#888', fontSize: 12 }}>No response captured</p>
+                    <p className="empty-note">No response captured</p>
                   ) : (
                     <>
                       <HeaderTable headers={record.response.headers} />

@@ -175,6 +175,57 @@ function readDetailStatsLine() {
   return JSON.parse(JSON.parse(raw));
 }
 
+/** Close the detail modal if open. */
+function closeDetailModal() {
+  pw(
+    'eval',
+    "(function(){var b=document.querySelector('.log-detail-close');if(b)b.click();return!!b})()",
+  );
+}
+
+/** Switch to a top-level tab by its label text ('Logs' or 'Config'). */
+function switchTab(label) {
+  pw(
+    'eval',
+    `(function(){var b=Array.prototype.slice.call(document.querySelectorAll('.tab-btn'))` +
+      `.filter(function(x){return x.textContent.trim()===${JSON.stringify(label)}})[0];` +
+      `if(b)b.click();return!!b})()`,
+  );
+}
+
+/**
+ * Measure bounding-rect heights and top offsets for all elements matching
+ * `selector`, optionally under a forced `data-pointer` attribute on <html>.
+ */
+function measureControls(selector, pointerMode = null) {
+  const raw = pw(
+    '--raw',
+    'eval',
+    `JSON.stringify((function(){` +
+      `var root=document.documentElement;` +
+      `var prev=root.getAttribute('data-pointer');` +
+      `if(${JSON.stringify(pointerMode)})root.setAttribute('data-pointer',${JSON.stringify(pointerMode)});` +
+      `else root.removeAttribute('data-pointer');` +
+      `var els=Array.prototype.slice.call(document.querySelectorAll(${JSON.stringify(selector)}));` +
+      `var items=els.map(function(el){var r=el.getBoundingClientRect();` +
+      `return{tag:el.tagName.toLowerCase(),label:(el.id||el.textContent||'').trim(),height:r.height,top:r.top}});` +
+      `if(prev===null)root.removeAttribute('data-pointer');else root.setAttribute('data-pointer',prev);` +
+      `return items})())`,
+  );
+  return JSON.parse(JSON.parse(raw));
+}
+
+function checkHeights(items, target, tolerance = 0.5) {
+  if (items.length === 0) return { ok: false, detail: 'no matching controls found' };
+  const heights = items.map((x) => x.height);
+  const min = Math.min(...heights);
+  const max = Math.max(...heights);
+  const allNearTarget = heights.every((h) => Math.abs(h - target) <= tolerance);
+  const allEqual = max - min <= tolerance;
+  const summary = items.map((x) => `${x.tag}(${x.label})=${x.height.toFixed(1)}px`).join(', ');
+  return { ok: allNearTarget && allEqual, detail: summary };
+}
+
 async function putConfig(body) {
   const res = await fetch(CFG_URL, {
     method: 'PUT',
@@ -349,6 +400,49 @@ async function main() {
         fail('UI7', 'SSE frames render JSON trees, toggle restores raw',
           `toggle did not restore raw: ${JSON.stringify(rawBody)}`);
       }
+    }
+
+    console.log('\n[UI] Control heights (joy design)');
+
+    // UI8 — same-row Logs toolbar buttons are 30px and equal height, and Config
+    // inputs + action buttons are 30px and equal height (desktop).
+    closeDetailModal();
+    await sleep(200);
+    const logsBtns = measureControls('.logs-toolbar button');
+    const logsTops = logsBtns.map((x) => x.top);
+    const logsSameRow = logsBtns.length >= 2 && Math.max(...logsTops) - Math.min(...logsTops) <= 1;
+    const logsCheck = checkHeights(logsBtns, 30);
+
+    switchTab('Config');
+    await sleep(300);
+    const cfgControls = measureControls('.config-form input[type="text"], .config-form input[type="number"], .config-form select, .form-actions button');
+    const cfgBtns = cfgControls.filter((x) => x.tag === 'button');
+    const cfgInputs = cfgControls.filter((x) => x.tag === 'input' || x.tag === 'select');
+    const cfgBtnsSameRow = cfgBtns.length >= 2 &&
+      Math.max(...cfgBtns.map((x) => x.top)) - Math.min(...cfgBtns.map((x) => x.top)) <= 1;
+    const cfgCheck = checkHeights(cfgControls, 30);
+
+    if (logsSameRow && logsCheck.ok && cfgInputs.length > 0 && cfgBtnsSameRow && cfgCheck.ok) {
+      pass('UI8', 'Same-row buttons and form inputs are 30px and equal height (desktop)',
+        `logs: [${logsCheck.detail}]; config: [${cfgCheck.detail}]`);
+    } else {
+      fail('UI8', 'Same-row buttons and form inputs are 30px and equal height (desktop)',
+        `logsSameRow=${logsSameRow} logs=[${logsCheck.detail}] cfgInputs=${cfgInputs.length} cfgBtnsSameRow=${cfgBtnsSameRow} config=[${cfgCheck.detail}]`);
+    }
+
+    // UI9 — coarse pointer (data-pointer="coarse") scales inputs and buttons
+    // together to 44px and keeps them equal height.
+    const coarseControls = measureControls(
+      '.config-form input[type="text"], .config-form input[type="number"], .config-form select, .form-actions button',
+      'coarse',
+    );
+    const coarseCheck = checkHeights(coarseControls, 44);
+    if (coarseControls.length >= 2 && coarseCheck.ok) {
+      pass('UI9', 'Coarse pointer scales inputs and buttons to 44px equally',
+        `config(coarse): [${coarseCheck.detail}]`);
+    } else {
+      fail('UI9', 'Coarse pointer scales inputs and buttons to 44px equally',
+        `config(coarse): [${coarseCheck.detail}]`);
     }
   } catch (e) {
     fail('UI', 'browser verification', String(e));
