@@ -239,6 +239,18 @@ pre {
   color: var(--joy-on-err);
 }
 
+/* The final button of an irreversible confirmation. */
+.btn-danger-solid {
+  background: var(--joy-err-fill);
+  border-color: var(--joy-err-fill);
+  color: var(--joy-on-err);
+}
+
+.btn-danger-solid:hover:not(:disabled) {
+  background: var(--joy-err-fill);
+  opacity: 0.9;
+}
+
 input[type="text"],
 input[type="number"],
 select {
@@ -367,6 +379,12 @@ th.num, td.num {
   margin-left: var(--joy-space-1);
 }
 
+.toolbar-msg {
+  font-size: var(--joy-text-sm);
+  color: var(--joy-ok-text);
+  margin-left: var(--joy-space-1);
+}
+
 .log-table tbody tr {
   height: var(--joy-row);
   cursor: pointer;
@@ -472,6 +490,53 @@ th.num, td.num {
 .badge-rewrite {
   background: var(--joy-accent-soft);
   color: var(--joy-accent-text);
+}
+
+/* Confirmation dialog */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--joy-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: var(--joy-space-6) var(--joy-space-3);
+}
+
+.dialog {
+  background: var(--joy-surface);
+  box-shadow: var(--joy-shadow-dialog);
+  border-radius: var(--joy-radius-xl);
+  width: 100%;
+  max-width: 440px;
+  padding: var(--joy-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--joy-space-3);
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: var(--joy-title);
+  font-weight: var(--joy-title-weight);
+  line-height: var(--joy-title-leading);
+  letter-spacing: var(--joy-title-tracking);
+  color: var(--joy-fg);
+}
+
+.dialog-body {
+  margin: 0;
+  font-size: var(--joy-text-md);
+  line-height: var(--joy-text-md-leading);
+  color: var(--joy-fg-secondary);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--joy-space-2);
+  padding-top: var(--joy-space-1);
 }
 
 /* Log detail modal */

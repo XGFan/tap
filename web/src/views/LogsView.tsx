@@ -29,7 +29,12 @@ export default function LogsView() {
   const [liveMode, setLiveMode] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [clearing, setClearing] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
+  // How many log files the last clear deleted (the API counts files, one per UTC day).
+  const [clearedFiles, setClearedFiles] = useState<number | null>(null)
   const esRef = useRef<EventSource | null>(null)
+  const clearBtnRef = useRef<HTMLButtonElement>(null)
+  const cancelClearRef = useRef<HTMLButtonElement>(null)
 
   // Initial load
   useEffect(() => {
@@ -87,16 +92,36 @@ export default function LogsView() {
   }
 
   function refresh() {
+    setClearedFiles(null)
     loadLogs()
   }
 
+  // Clearing is bulk and irreversible, so it asks first in a dialog. Focus
+  // starts on Cancel, never on the destructive button; Esc closes it.
+  useEffect(() => {
+    if (!confirmClear) return
+    cancelClearRef.current?.focus()
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') closeClearDialog()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [confirmClear])
+
+  function closeClearDialog() {
+    setConfirmClear(false)
+    clearBtnRef.current?.focus()
+  }
+
   async function handleClear() {
-    if (!window.confirm('Clear all request logs? This cannot be undone.')) return
+    closeClearDialog()
     setClearing(true)
+    setClearedFiles(null)
     try {
-      await clearLogs()
+      const { deleted } = await clearLogs()
       setLogs([])
       setHasMore(false)
+      setClearedFiles(deleted)
     } catch (e: unknown) {
       setLoadError(String(e))
     } finally {
@@ -125,9 +150,19 @@ export default function LogsView() {
               'Live Tail'
             )}
           </button>
-          <button className="btn btn-danger" onClick={handleClear} disabled={clearing || loading}>
+          <button
+            ref={clearBtnRef}
+            className="btn btn-danger"
+            onClick={() => setConfirmClear(true)}
+            disabled={clearing || loading}
+          >
             {clearing ? 'Clearing…' : 'Clear Logs'}
           </button>
+          {clearedFiles !== null && (
+            <span className="toolbar-msg" role="status">
+              Deleted {clearedFiles} log {clearedFiles === 1 ? 'file' : 'files'}.
+            </span>
+          )}
           {liveMode && (
             <span className="live-status">
               <span className="live-dot" />
@@ -207,6 +242,36 @@ export default function LogsView() {
 
       {selectedId && (
         <LogDetail id={selectedId} onClose={() => setSelectedId(null)} />
+      )}
+
+      {confirmClear && (
+        <div
+          className="dialog-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeClearDialog()
+          }}
+        >
+          <div
+            className="dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clear-logs-title"
+            aria-describedby="clear-logs-body"
+          >
+            <h2 id="clear-logs-title" className="dialog-title">Clear request logs</h2>
+            <p id="clear-logs-body" className="dialog-body">
+              All request logs will be deleted. This cannot be undone.
+            </p>
+            <div className="dialog-actions">
+              <button ref={cancelClearRef} className="btn" onClick={closeClearDialog}>
+                Cancel
+              </button>
+              <button className="btn btn-danger-solid" onClick={handleClear}>
+                Clear Logs
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

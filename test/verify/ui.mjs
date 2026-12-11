@@ -10,6 +10,9 @@
  * to render the page and look. The same holds for the stats columns: only a
  * rendered table shows that a measured number reached the cell.
  *
+ * The Clear Logs confirmation is here too: a dialog's focus, its Esc and
+ * Cancel exits, and what is left on the table afterwards only exist in the DOM.
+ *
  * Usage:
  *   pnpm build && node test/verify/ui.mjs
  *
@@ -191,6 +194,40 @@ function switchTab(label) {
       `.filter(function(x){return x.textContent.trim()===${JSON.stringify(label)}})[0];` +
       `if(b)b.click();return!!b})()`,
   );
+}
+
+/**
+ * The Clear Logs dialog (null when closed: title, body, button labels in DOM
+ * order, the focused element's text), the number of log rows, and the
+ * toolbar's result message. `rendered` anchors the absence checks.
+ */
+function readClearState() {
+  const raw = pw(
+    '--raw',
+    'eval',
+    "JSON.stringify((function(){" +
+      "var t=document.querySelector('.log-table');" +
+      "if(!t)return{rendered:false};" +
+      "var d=document.querySelector('.dialog[role=dialog]');" +
+      "var msg=document.querySelector('.toolbar-msg');" +
+      "var a=document.activeElement;" +
+      "return{rendered:true," +
+      "dialog:d?{title:d.querySelector('.dialog-title').textContent.trim()," +
+      "body:d.querySelector('.dialog-body').textContent.trim()," +
+      "buttons:Array.prototype.map.call(d.querySelectorAll('button'),function(b){return b.textContent.trim()})}:null," +
+      "focused:a&&a!==document.body?a.textContent.trim():null," +
+      "rows:t.querySelectorAll('tbody tr:not(:has(.table-empty))').length," +
+      "msg:msg?msg.textContent.trim():null}" +
+      "})())",
+  );
+  return JSON.parse(JSON.parse(raw));
+}
+
+/** Number of log records the API currently returns (first page). */
+async function countApiLogs() {
+  const res = await fetch(`http://localhost:${PORT}/__gateway/api/logs?limit=50`);
+  if (!res.ok) throw new Error(`GET /logs -> ${res.status}`);
+  return (await res.json()).items.length;
 }
 
 /**
@@ -443,6 +480,61 @@ async function main() {
     } else {
       fail('UI9', 'Coarse pointer scales inputs and buttons to 44px equally',
         `config(coarse): [${coarseCheck.detail}]`);
+    }
+
+    console.log('\n[UI] Clear Logs confirmation');
+
+    // UI10 — Clear Logs asks first: a dialog that names what it deletes, Cancel
+    // on the left and focused, the destructive button on the right. Esc and
+    // Cancel both close it and leave every log in place.
+    switchTab('Logs');
+    await sleep(1000);
+    const before = readClearState();
+    pw('click', '.logs-toolbar .btn-danger');
+    await sleep(300);
+    const opened = readClearState();
+    pw('press', 'Escape');
+    await sleep(300);
+    const afterEsc = readClearState();
+    pw('click', '.logs-toolbar .btn-danger');
+    await sleep(300);
+    pw('click', '.dialog .btn:not(.btn-danger-solid)');
+    await sleep(300);
+    const afterCancel = readClearState();
+    const apiAfterCancel = await countApiLogs();
+    const dialogOk = opened.dialog !== null &&
+      opened.dialog.body === 'All request logs will be deleted. This cannot be undone.' &&
+      JSON.stringify(opened.dialog.buttons) === JSON.stringify(['Cancel', 'Clear Logs']) &&
+      opened.focused === 'Cancel';
+    const keptOk = before.rows > 0 && afterEsc.dialog === null && afterEsc.focused === 'Clear Logs' &&
+      afterCancel.dialog === null && afterCancel.rows === before.rows && apiAfterCancel > 0;
+    if (before.rendered && dialogOk && keptOk) {
+      pass('UI10', 'Clear Logs asks in a dialog; Esc and Cancel keep the logs',
+        `dialog=${JSON.stringify(opened.dialog)} focused=${JSON.stringify(opened.focused)}; ` +
+        `rows before=${before.rows} afterEsc=${afterEsc.rows} afterCancel=${afterCancel.rows} api=${apiAfterCancel}`);
+    } else {
+      fail('UI10', 'Clear Logs asks in a dialog; Esc and Cancel keep the logs',
+        `before=${JSON.stringify(before)} opened=${JSON.stringify(opened)} ` +
+        `afterEsc=${JSON.stringify(afterEsc)} afterCancel=${JSON.stringify(afterCancel)} api=${apiAfterCancel}`);
+    }
+
+    // UI11 — confirming deletes everything and says, in place, how many log
+    // files went (the API's `deleted` counts files, one per UTC day).
+    const files = (await fs.readdir(path.join(dataDir, 'logs'))).filter((f) => f.endsWith('.jsonl')).length;
+    const expectedMsg = `Deleted ${files} log ${files === 1 ? 'file' : 'files'}.`;
+    pw('click', '.logs-toolbar .btn-danger');
+    await sleep(300);
+    pw('click', '.dialog .btn-danger-solid');
+    await sleep(800);
+    const cleared = readClearState();
+    const apiAfterClear = await countApiLogs();
+    if (files > 0 && cleared.dialog === null && cleared.rows === 0 && cleared.msg === expectedMsg &&
+        apiAfterClear === 0) {
+      pass('UI11', 'Confirming clears every log and reports the deleted count in place',
+        `msg=${JSON.stringify(cleared.msg)} rows=${cleared.rows} api=${apiAfterClear}`);
+    } else {
+      fail('UI11', 'Confirming clears every log and reports the deleted count in place',
+        `expected ${JSON.stringify(expectedMsg)}; got ${JSON.stringify(cleared)} api=${apiAfterClear}`);
     }
   } catch (e) {
     fail('UI', 'browser verification', String(e));
