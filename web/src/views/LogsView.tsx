@@ -30,8 +30,8 @@ export default function LogsView() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [clearing, setClearing] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
-  // How many log files the last clear deleted (the API counts files, one per UTC day).
-  const [clearedFiles, setClearedFiles] = useState<number | null>(null)
+  // Set after a clear succeeds; shown in place until the next refresh.
+  const [cleared, setCleared] = useState(false)
   const esRef = useRef<EventSource | null>(null)
   const clearBtnRef = useRef<HTMLButtonElement>(null)
   const cancelClearRef = useRef<HTMLButtonElement>(null)
@@ -92,7 +92,7 @@ export default function LogsView() {
   }
 
   function refresh() {
-    setClearedFiles(null)
+    setCleared(false)
     loadLogs()
   }
 
@@ -116,12 +116,12 @@ export default function LogsView() {
   async function handleClear() {
     closeClearDialog()
     setClearing(true)
-    setClearedFiles(null)
+    setCleared(false)
     try {
-      const { deleted } = await clearLogs()
+      await clearLogs()
       setLogs([])
       setHasMore(false)
-      setClearedFiles(deleted)
+      setCleared(true)
     } catch (e: unknown) {
       setLoadError(String(e))
     } finally {
@@ -158,9 +158,9 @@ export default function LogsView() {
           >
             {clearing ? 'Clearing…' : 'Clear Logs'}
           </button>
-          {clearedFiles !== null && (
+          {cleared && (
             <span className="toolbar-msg" role="status">
-              Deleted {clearedFiles} log {clearedFiles === 1 ? 'file' : 'files'}.
+              Request logs cleared.
             </span>
           )}
           {liveMode && (

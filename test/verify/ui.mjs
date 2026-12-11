@@ -518,10 +518,9 @@ async function main() {
         `afterEsc=${JSON.stringify(afterEsc)} afterCancel=${JSON.stringify(afterCancel)} api=${apiAfterCancel}`);
     }
 
-    // UI11 — confirming deletes everything and says, in place, how many log
-    // files went (the API's `deleted` counts files, one per UTC day).
+    // UI11 — confirming deletes everything and says so in place.
     const files = (await fs.readdir(path.join(dataDir, 'logs'))).filter((f) => f.endsWith('.jsonl')).length;
-    const expectedMsg = `Deleted ${files} log ${files === 1 ? 'file' : 'files'}.`;
+    const expectedMsg = 'Request logs cleared.';
     pw('click', '.logs-toolbar .btn-danger');
     await sleep(300);
     pw('click', '.dialog .btn-danger-solid');
@@ -530,10 +529,10 @@ async function main() {
     const apiAfterClear = await countApiLogs();
     if (files > 0 && cleared.dialog === null && cleared.rows === 0 && cleared.msg === expectedMsg &&
         apiAfterClear === 0) {
-      pass('UI11', 'Confirming clears every log and reports the deleted count in place',
+      pass('UI11', 'Confirming clears every log and says so in place',
         `msg=${JSON.stringify(cleared.msg)} rows=${cleared.rows} api=${apiAfterClear}`);
     } else {
-      fail('UI11', 'Confirming clears every log and reports the deleted count in place',
+      fail('UI11', 'Confirming clears every log and says so in place',
         `expected ${JSON.stringify(expectedMsg)}; got ${JSON.stringify(cleared)} api=${apiAfterClear}`);
     }
   } catch (e) {
