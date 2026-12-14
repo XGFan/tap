@@ -109,6 +109,33 @@ pre {
   font-weight: 500;
 }
 
+.theme-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--joy-control);
+  height: var(--joy-control);
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--joy-radius);
+  background: transparent;
+  color: var(--joy-fg-secondary);
+  transition: background-color var(--joy-duration-fast) var(--joy-ease),
+    color var(--joy-duration-fast) var(--joy-ease);
+}
+
+.theme-toggle:hover {
+  background: var(--joy-hover);
+  color: var(--joy-fg);
+}
+
+.theme-toggle svg {
+  width: var(--joy-icon);
+  height: var(--joy-icon);
+}
+
 /* Page layout */
 .container {
   max-width: 1100px;

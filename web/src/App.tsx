@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getConfig, type GatewayConfig } from './api'
+import ThemeToggle from './components/ThemeToggle'
 import ConfigView from './views/ConfigView'
 import LogsView from './views/LogsView'
 
@@ -39,6 +40,7 @@ export default function App() {
               Config
             </button>
           </nav>
+          <ThemeToggle />
         </div>
       </header>
       <main className="container">

@@ -10,6 +10,9 @@
  * to render the page and look. The same holds for the stats columns: only a
  * rendered table shows that a measured number reached the cell.
  *
+ * The theme toggle is checked for the same reason: what a click changes, and
+ * whether the choice survives a reload, is only visible in the rendered page.
+ *
  * The Clear Logs confirmation is here too: a dialog's focus, its Esc and
  * Cancel exits, and what is left on the table afterwards only exist in the DOM.
  *
@@ -218,6 +221,20 @@ function readClearState() {
       "focused:a&&a!==document.body?a.textContent.trim():null," +
       "rows:t.querySelectorAll('tbody tr:not(:has(.table-empty))').length," +
       "msg:msg?msg.textContent.trim():null}" +
+      "})())",
+  );
+  return JSON.parse(JSON.parse(raw));
+}
+
+/** The theme toggle's label, the theme forced on <html> (null = follow system) and the page background. */
+function readTheme() {
+  const raw = pw(
+    '--raw',
+    'eval',
+    "JSON.stringify((function(){" +
+      "var b=document.querySelector('.theme-toggle');" +
+      "return{label:b?b.getAttribute('aria-label'):null,forced:document.documentElement.getAttribute('data-theme')," +
+      "bg:getComputedStyle(document.body).backgroundColor}" +
       "})())",
   );
   return JSON.parse(JSON.parse(raw));
@@ -534,6 +551,32 @@ async function main() {
     } else {
       fail('UI11', 'Confirming clears every log and says so in place',
         `expected ${JSON.stringify(expectedMsg)}; got ${JSON.stringify(cleared)} api=${apiAfterClear}`);
+    }
+
+    console.log('\n[UI] Theme toggle');
+
+    // UI12 — System → Light → Dark → System, and a manual choice survives a reload.
+    const themeStart = readTheme();
+    pw('click', '.theme-toggle');
+    const themeLight = readTheme();
+    pw('click', '.theme-toggle');
+    const themeDark = readTheme();
+    pw('reload');
+    await sleep(1500);
+    const themeReloaded = readTheme();
+    pw('click', '.theme-toggle');
+    const themeEnd = readTheme();
+    const themeOk = themeStart.label === 'Theme: System' && themeStart.forced === null &&
+      themeLight.label === 'Theme: Light' && themeLight.forced === 'light' &&
+      themeDark.label === 'Theme: Dark' && themeDark.forced === 'dark' && themeDark.bg !== themeLight.bg &&
+      JSON.stringify(themeReloaded) === JSON.stringify(themeDark) &&
+      JSON.stringify(themeEnd) === JSON.stringify(themeStart);
+    const themeDetail = [themeStart, themeLight, themeDark, themeReloaded, themeEnd]
+      .map((t) => `${t.label} ${t.bg}`).join(' | ');
+    if (themeOk) {
+      pass('UI12', 'Theme cycles System, Light, Dark and survives a reload', themeDetail);
+    } else {
+      fail('UI12', 'Theme cycles System, Light, Dark and survives a reload', themeDetail);
     }
   } catch (e) {
     fail('UI', 'browser verification', String(e));
