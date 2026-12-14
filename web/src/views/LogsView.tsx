@@ -132,7 +132,17 @@ export default function LogsView() {
   return (
     <div>
       <div className="page-head">
-        <h1>Request Logs</h1>
+        {cleared && (
+          <span className="toolbar-msg" role="status">
+            Request logs cleared.
+          </span>
+        )}
+        {liveMode && (
+          <span className="live-status">
+            <span className="live-dot" />
+            Streaming new requests…
+          </span>
+        )}
         <div className="logs-toolbar">
           <button className="btn" onClick={refresh} disabled={loading}>
             Refresh
@@ -158,17 +168,6 @@ export default function LogsView() {
           >
             {clearing ? 'Clearing…' : 'Clear Logs'}
           </button>
-          {cleared && (
-            <span className="toolbar-msg" role="status">
-              Request logs cleared.
-            </span>
-          )}
-          {liveMode && (
-            <span className="live-status">
-              <span className="live-dot" />
-              Streaming new requests…
-            </span>
-          )}
         </div>
       </div>
 

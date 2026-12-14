@@ -122,18 +122,7 @@ pre {
   justify-content: space-between;
   gap: var(--joy-space-3) var(--joy-space-4);
   flex-wrap: wrap;
-  padding-bottom: var(--joy-space-4);
   margin-bottom: var(--joy-space-4);
-  border-bottom: 1px solid var(--joy-border);
-}
-
-.page-head h1 {
-  margin: 0;
-  font-size: var(--joy-title-lg);
-  font-weight: var(--joy-title-lg-weight);
-  line-height: var(--joy-title-lg-leading);
-  letter-spacing: var(--joy-title-lg-tracking);
-  color: var(--joy-fg);
 }
 
 /* Alert / warning banners */
@@ -368,6 +357,7 @@ th.num, td.num {
   align-items: center;
   gap: var(--joy-space-2);
   flex-wrap: wrap;
+  margin-left: auto;
 }
 
 .live-status {
@@ -376,13 +366,11 @@ th.num, td.num {
   gap: var(--joy-space-1_5);
   font-size: var(--joy-text-sm);
   color: var(--joy-fg-secondary);
-  margin-left: var(--joy-space-1);
 }
 
 .toolbar-msg {
   font-size: var(--joy-text-sm);
   color: var(--joy-ok-text);
-  margin-left: var(--joy-space-1);
 }
 
 .log-table tbody tr {

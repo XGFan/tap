@@ -82,9 +82,6 @@ export default function ConfigView({ config, loadError, onSaved }: Props) {
   if (loadError) {
     return (
       <div>
-        <div className="page-head">
-          <h1>Gateway Config</h1>
-        </div>
         <div className="alert-err">Failed to load config: {loadError}</div>
       </div>
     )
@@ -93,9 +90,6 @@ export default function ConfigView({ config, loadError, onSaved }: Props) {
   if (!form) {
     return (
       <div>
-        <div className="page-head">
-          <h1>Gateway Config</h1>
-        </div>
         <p className="muted-text">Loading…</p>
       </div>
     )
@@ -103,9 +97,6 @@ export default function ConfigView({ config, loadError, onSaved }: Props) {
 
   return (
     <div>
-      <div className="page-head">
-        <h1>Gateway Config</h1>
-      </div>
       <form className="config-form" onSubmit={handleSave}>
         <div className="form-row">
           <label htmlFor="baseUrl">Base URL</label>
