@@ -16,6 +16,9 @@
  * The Clear Logs confirmation is here too: a dialog's focus, its Esc and
  * Cancel exits, and what is left on the table afterwards only exist in the DOM.
  *
+ * So is the page width: where the top bar's row and the content start, and how
+ * wide the content is, only exist in the laid-out page.
+ *
  * Usage:
  *   pnpm build && node test/verify/ui.mjs
  *
@@ -235,6 +238,26 @@ function readTheme() {
       "var b=document.querySelector('.theme-toggle');" +
       "return{label:b?b.getAttribute('aria-label'):null,forced:document.documentElement.getAttribute('data-theme')," +
       "bg:getComputedStyle(document.body).backgroundColor}" +
+      "})())",
+  );
+  return JSON.parse(JSON.parse(raw));
+}
+
+/**
+ * The top bar's inner row and the page container: each one's content left x
+ * and content width (border box minus left and right padding), with the
+ * viewport width they were measured at.
+ */
+function readPageWidth() {
+  const raw = pw(
+    '--raw',
+    'eval',
+    "JSON.stringify((function(){" +
+      "function box(sel){var el=document.querySelector(sel);if(!el)return null;" +
+      "var r=el.getBoundingClientRect(),s=getComputedStyle(el);" +
+      "var pl=parseFloat(s.paddingLeft),pr=parseFloat(s.paddingRight);" +
+      "return{left:r.left+pl,width:r.width-pl-pr}}" +
+      "return{viewport:window.innerWidth,bar:box('.topbar-inner'),main:box('.container')}" +
       "})())",
   );
   return JSON.parse(JSON.parse(raw));
@@ -577,6 +600,25 @@ async function main() {
       pass('UI12', 'Theme cycles System, Light, Dark and survives a reload', themeDetail);
     } else {
       fail('UI12', 'Theme cycles System, Light, Dark and survives a reload', themeDetail);
+    }
+
+    console.log('\n[UI] Page width (joy design)');
+
+    // UI13 — a wide page at 1920px: the top bar's row and the content start at
+    // the same x, and both are 1232px wide (--joy-page-max 1280 minus the two
+    // 24px gutters).
+    pw('resize', '1920', '1000');
+    await sleep(300);
+    const width = readPageWidth();
+    const widthDetail = `viewport=${width.viewport} ` +
+      `bar=${width.bar ? `left ${width.bar.left} width ${width.bar.width}` : 'missing'} ` +
+      `main=${width.main ? `left ${width.main.left} width ${width.main.width}` : 'missing'}`;
+    if (width.viewport === 1920 && width.bar !== null && width.main !== null &&
+        Math.abs(width.bar.left - width.main.left) <= 0.5 &&
+        Math.abs(width.main.width - 1232) <= 0.5 && Math.abs(width.bar.width - 1232) <= 0.5) {
+      pass('UI13', 'Top bar and content share a left edge; content is 1232px at 1920', widthDetail);
+    } else {
+      fail('UI13', 'Top bar and content share a left edge; content is 1232px at 1920', widthDetail);
     }
   } catch (e) {
     fail('UI', 'browser verification', String(e));

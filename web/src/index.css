@@ -60,10 +60,10 @@ pre {
 }
 
 .topbar-inner {
-  max-width: 1100px;
+  max-width: var(--joy-page-max);
   min-height: var(--joy-header);
   margin: 0 auto;
-  padding: 0 var(--joy-space-6);
+  padding: 0 var(--joy-page-gutter);
   display: flex;
   align-items: center;
   gap: var(--joy-space-5);
@@ -138,9 +138,9 @@ pre {
 
 /* Page layout */
 .container {
-  max-width: 1100px;
+  max-width: var(--joy-page-max);
   margin: 0 auto;
-  padding: var(--joy-space-6);
+  padding: var(--joy-space-6) var(--joy-page-gutter);
 }
 
 .page-head {
